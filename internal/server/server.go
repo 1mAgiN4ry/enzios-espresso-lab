@@ -31,7 +31,7 @@ func Init_Server(host, port string) {
 	)
 
 	if err != nil {
-		log.Error("Could not start server", "error", err)
+		log.Fatal("Could not start server", "error", err)
 	}
 
 	done := make(chan os.Signal, 1)
@@ -40,8 +40,7 @@ func Init_Server(host, port string) {
 	go func() {
 		log.Info("Starting SSH server", "host", host, "port", port)
 		if err = server.ListenAndServe(); err != nil && !errors.Is(err, ssh.ErrServerClosed) {
-			log.Error("Could not start server", "error", err)
-			done <- nil
+			log.Fatal("Could not start server", "error", err)
 		}
 	}()
 
@@ -51,6 +50,6 @@ func Init_Server(host, port string) {
 
 	log.Info("Stopping SSH server")
 	if err := server.Shutdown(ctx); err != nil && !errors.Is(err, ssh.ErrServerClosed) {
-		log.Error("Could not stop server", "error", err)
+		log.Fatal("Could not stop server", "error", err)
 	}
 }
