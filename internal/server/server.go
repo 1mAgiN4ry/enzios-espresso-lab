@@ -1,18 +1,23 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-	"context"
 
+	"enzios-espresso-lab/internal/ui"
+
+	tea "charm.land/bubbletea/v2"
 	"charm.land/log/v2"
 	"charm.land/ssh"
 	"charm.land/wish/v2"
 	"charm.land/wish/v2/logging"
+	"charm.land/wish/v2/activeterm"
+	"charm.land/wish/v2/bubbletea"
 )
 
 func Init_Server(host, port string) {
@@ -20,12 +25,8 @@ func Init_Server(host, port string) {
 		wish.WithAddress(net.JoinHostPort(host, port)),
 		wish.WithHostKeyPath(".ssh/enzios_ed25519"),
 		wish.WithMiddleware(
-			func(next ssh.Handler) ssh.Handler {
-				return func(session ssh.Session) {
-					wish.Println(session, "Enzio's Espresso Labs")
-					next(session)
-				}
-			},
+			bubbletea.Middleware(Tea_Handler),
+			activeterm.Middleware(),
 			logging.Middleware(),
 		),
 	)
@@ -52,4 +53,10 @@ func Init_Server(host, port string) {
 	if err := server.Shutdown(ctx); err != nil && !errors.Is(err, ssh.ErrServerClosed) {
 		log.Fatal("Could not stop server", "error", err)
 	}
+}
+
+func Tea_Handler(session ssh.Session) (tea.Model, []tea.ProgramOption) {
+	pty, _, _ := session.Pty()
+	m := ui.Create_Model(pty.Term, pty.Window.Width, pty.Window.Height)
+	return m, []tea.ProgramOption{}
 }
